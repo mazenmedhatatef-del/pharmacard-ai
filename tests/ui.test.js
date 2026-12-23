@@ -25,7 +25,8 @@ const FAKE_MCQS = [
     route.fulfill({ json: { candidates: [{ content: { parts: [{ text: JSON.stringify(body) }] } }] } });
   });
   await page.goto("file://" + path.join(__dirname, "..", "index.html"));
-  const status = () => page.textContent("#notesStatus");
+  // Reading a file takes a moment, so wait (up to 3 s) for the message to appear.
+  const expectStatus = (text) => page.waitForFunction((t) => document.getElementById("notesStatus").textContent.includes(t), text, { timeout: 3000 });
   const results = [];
   const test = async (name, fn) => {
     try { await fn(); results.push("PASS  " + name); } catch (e) { results.push("FAIL  " + name + "\n      " + e.message); }
@@ -37,21 +38,27 @@ const FAKE_MCQS = [
     assert.match(text, /ask a professional/);
   });
 
+  await test("Welcome screen opens the app, and asks for the key first", async () => {
+    await page.click("#begin");
+    assert.strictEqual(await page.isVisible("#key"), true);
+    await page.click('[data-view="notes"]');
+  });
+
   await test("Empty file shows a message", async () => {
     await page.setInputFiles("#file", { name: "empty.txt", mimeType: "text/plain", buffer: Buffer.from("") });
-    assert.match(await status(), /empty/);
+    await expectStatus("empty");
   });
   await test("Wrong file type (.docx) shows a message", async () => {
     await page.setInputFiles("#file", { name: "notes.docx", mimeType: "application/octet-stream", buffer: Buffer.from("xx") });
-    assert.match(await status(), /not supported/);
+    await expectStatus("not supported");
   });
   await test("Very short notes show a message", async () => {
     await page.setInputFiles("#file", { name: "short.txt", mimeType: "text/plain", buffer: Buffer.from("Aspirin.") });
-    assert.match(await status(), /too short/);
+    await expectStatus("too short");
   });
   await test("Very large notes (100,000 characters) are cut with a message", async () => {
     await page.setInputFiles("#file", { name: "big.txt", mimeType: "text/plain", buffer: Buffer.from("a".repeat(100000)) });
-    assert.match(await status(), /only the first 30000/);
+    await expectStatus("only the first 30000");
   });
   await test("A .pdf file loads (needs internet for pdf.js)", async () => {
     const maker = await browser.newPage();
@@ -67,14 +74,19 @@ const FAKE_MCQS = [
     assert.match(await page.textContent("#genStatus"), /key first/);
   });
   await test("A .txt file loads and flashcards are made", async () => {
+    await page.click('[data-view="key"]');
     await page.fill("#key", "test-key-not-real");
-    await page.click("#saveKey");
+    await page.click("#saveKey"); // goes back to the notes page
     await page.click("#generate");
-    await page.waitForSelector(".card");
+    await page.waitForSelector(".card"); // the app moves to the flashcards page
     assert.strictEqual(await page.locator(".card").count(), 2);
   });
   await test("Accuracy check passes a card that matches the notes", async () => {
     assert.match(await page.locator(".card").nth(0).textContent(), /Found in your notes/);
+  });
+  await test("Tapping a card flips it", async () => {
+    await page.locator(".card").nth(0).click();
+    assert.match(await page.locator(".card").nth(0).getAttribute("class"), /open/);
   });
   await test("Accuracy check flags an invented dose (6 g) and an invented quote", async () => {
     const text = await page.locator(".card").nth(1).textContent();
@@ -82,9 +94,16 @@ const FAKE_MCQS = [
     assert.match(text, /not in your notes/);
   });
   await test("MCQ score is shown", async () => {
+    await page.click('[data-view="quiz"]');
     await page.check('input[name="q0"][value="1"]');
     await page.click("#submitQuiz");
     assert.strictEqual(await page.textContent("#score"), "Your score: 1 / 1");
+  });
+
+  await test("Opening the app a second time skips the welcome screen and still works", async () => {
+    await page.reload();
+    await page.click('[data-view="quiz"]');
+    assert.strictEqual(await page.isVisible("#view-quiz"), true);
   });
 
   await page.screenshot({ path: path.join(__dirname, "screenshot.png"), fullPage: true });

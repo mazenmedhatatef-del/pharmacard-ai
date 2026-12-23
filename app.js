@@ -5,12 +5,34 @@ const MODELS = ["gemini-2.5-flash", "gemini-flash-lite-latest"]; // if the first
 
 const $ = (id) => document.getElementById(id);
 
+// ---------- Welcome screen and menu ----------
+if (localStorage.getItem("pharmacard.started")) $("intro").classList.add("gone"); // seen it before: skip the welcome screen
+$("begin").onclick = () => {
+  localStorage.setItem("pharmacard.started", "yes");
+  $("intro").classList.add("gone"); // fades out (see .intro.gone in style.css)
+  if (!localStorage.getItem("pharmacard.key")) showView("key");
+};
+
+// Show one page (notes, cards, quiz or key) and hide the others
+function showView(name) {
+  for (const view of document.querySelectorAll(".view")) view.hidden = view.id !== "view-" + name;
+  for (const item of document.querySelectorAll(".nav-item")) item.classList.toggle("active", item.dataset.view === name);
+  window.scrollTo(0, 0);
+}
+for (const item of document.querySelectorAll(".nav-item")) item.onclick = () => showView(item.dataset.view);
+
 // ---------- Step 0: the key lives only in this browser (localStorage) ----------
+// A private link ending in #key=YOUR_KEY saves the key once, then removes it from the address bar.
+if (location.hash.startsWith("#key=")) {
+  localStorage.setItem("pharmacard.key", decodeURIComponent(location.hash.slice(5)).trim());
+  history.replaceState(null, "", location.pathname);
+}
 $("key").value = localStorage.getItem("pharmacard.key") || "";
 $("keyStatus").textContent = $("key").value ? "Key saved." : "";
 $("saveKey").onclick = () => {
   localStorage.setItem("pharmacard.key", $("key").value.trim());
   $("keyStatus").textContent = "Key saved.";
+  showView("notes");
 };
 
 // ---------- Feature 1: upload study notes ----------
@@ -69,7 +91,7 @@ $("generate").onclick = async () => {
   const notes = checkNotes();
   if (!notes) return;
   const key = localStorage.getItem("pharmacard.key");
-  if (!key) return setGenStatus("Please save your Gemini key first (step 0).", true);
+  if (!key) return setGenStatus("Please save your Gemini key first (Gemini key in the menu).", true);
 
   $("generate").disabled = true;
   setGenStatus("Making flashcards... (this can take up to a minute)", false);
@@ -79,7 +101,8 @@ $("generate").onclick = async () => {
     setGenStatus("Making MCQs...", false);
     const mcqs = await askGemini(key, mcqPrompt(notes), MCQ_SCHEMA);
     showQuiz(notes, mcqs);
-    setGenStatus("Done. Read the accuracy check under every card and question.", false);
+    setGenStatus("Done. Read the accuracy check on every card and question.", false);
+    showView("cards");
   } catch (e) {
     setGenStatus(e.message, true);
   }
@@ -142,7 +165,8 @@ async function askGemini(key, prompt, schema) {
 function checkHtml(notes, quote, answer) {
   const problems = checkItem(notes, quote, answer);
   if (problems.length === 0) return '<p class="ok">✔ Found in your notes: "' + escapeHtml(quote) + '"</p>';
-  return problems.map((p) => '<p class="bad">⚠ ' + escapeHtml(p) + " Check your notes or ask a professional.</p>").join("");
+  return problems.map((p) => '<p class="bad">⚠ ' + escapeHtml(p) + "</p>").join("") +
+    '<p class="bad">Check your notes or ask a professional.</p>';
 }
 
 function showCards(notes, cards) {
@@ -150,8 +174,10 @@ function showCards(notes, cards) {
   for (const card of cards) {
     const div = document.createElement("div");
     div.className = "card";
-    div.innerHTML = "<strong>" + escapeHtml(card.question) + '</strong><div class="answer"><p>' +
-      escapeHtml(card.answer) + "</p>" + checkHtml(notes, card.quote, card.answer) + "</div>";
+    // front = question, back = answer + accuracy check; CSS turns the card over when it has the class "open"
+    div.innerHTML = '<div class="card-inner"><div class="face front">' + escapeHtml(card.question) +
+      '</div><div class="face back answer"><p>' + escapeHtml(card.answer) + "</p>" +
+      checkHtml(notes, card.quote, card.answer) + "</div></div>";
     div.onclick = () => div.classList.toggle("open");
     $("cards").appendChild(div);
   }
@@ -182,6 +208,7 @@ $("submitQuiz").onclick = () => {
       "<p>Correct answer: " + escapeHtml(q.options[q.answer]) + "</p>");
   });
   $("score").textContent = "Your score: " + score + " / " + currentQuiz.length;
+  window.scrollTo(0, 0);
   $("submitQuiz").hidden = true;
 };
 

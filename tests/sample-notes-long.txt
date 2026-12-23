@@ -1,0 +1,27 @@
+Analgesics and antibiotics: short revision notes
+(Sample notes written for testing the app only. Not checked by a pharmacist. Check against your lecture and textbook.)
+
+Paracetamol
+Paracetamol is an analgesic and antipyretic.
+It has little anti-inflammatory effect.
+It is used for mild to moderate pain and for fever.
+The usual adult dose is 500 mg to 1 g every 4 to 6 hours.
+The maximum dose for adults is 4 g in 24 hours.
+Overdose can cause serious liver damage.
+The antidote for paracetamol overdose is acetylcysteine.
+
+Ibuprofen
+Ibuprofen is a non-steroidal anti-inflammatory drug (NSAID).
+It works by inhibiting the cyclo-oxygenase enzymes COX-1 and COX-2.
+It reduces pain, fever and inflammation.
+Common side effects include stomach upset and gastric irritation.
+It should be taken with food to reduce stomach upset.
+NSAIDs should be used with caution in patients with peptic ulcers or kidney disease.
+
+Amoxicillin
+Amoxicillin is a penicillin antibiotic.
+It works by inhibiting bacterial cell wall synthesis.
+It is used for infections such as otitis media and some respiratory tract infections.
+A common side effect is diarrhoea.
+It must not be given to patients with a penicillin allergy.
+Co-amoxiclav combines amoxicillin with clavulanic acid, which inhibits beta-lactamase enzymes.
