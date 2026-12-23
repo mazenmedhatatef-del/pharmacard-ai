@@ -33,5 +33,4 @@ function checkItem(notes, quote, answer) {
   return problems;
 }
 
-// Lets Node run check.test.js; the browser ignores this line.
-if (typeof module !== "undefined") module.exports = { checkItem, clean, amountsIn };
+export { checkItem, clean, amountsIn };

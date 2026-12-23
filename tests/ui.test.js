@@ -1,113 +1,147 @@
 // Browser tests with Playwright. The Gemini answer is faked here so the test is the same every time.
-// Run with: node tests/ui.test.js
-const { chromium } = require("playwright");
+// Run with: node tests/ui.test.js   (needs playwright or playwright-core, and Chromium or Microsoft Edge)
+let pw;
+try { pw = require("playwright"); } catch { pw = require("playwright-core"); }
+const { chromium } = pw;
+const http = require("http");
 const path = require("path");
 const fs = require("fs");
 const assert = require("assert");
 
-const NOTES = fs.readFileSync(path.join(__dirname, "sample-notes.txt"), "utf8");
-const FAKE_CARDS = [
-  { question: "What class of drug is paracetamol?", answer: "An analgesic and antipyretic", quote: "Paracetamol is an analgesic and antipyretic." },
-  // This one has an invented dose and a made-up quote: the check must flag it.
-  { question: "Max daily dose?", answer: "6 g per day", quote: "The maximum dose is 6 g per day." },
-];
-const FAKE_MCQS = [
-  { question: "Paracetamol is a...", options: ["Antibiotic", "Analgesic", "Antacid", "Diuretic"], answer: 1, quote: "Paracetamol is an analgesic and antipyretic." },
-];
+const ROOT = path.join(__dirname, "..");
+const PDF = path.join(__dirname, "sample-notes.pdf");
+const FAKE_KEY = "AIza" + "x".repeat(35); // not a real key
+
+// One card and one MCQ match the notes; one card has an invented dose (6 g) and a made-up quote.
+const FAKE = {
+  flashcards: [
+    { front: "What class of drug is paracetamol?", back: "An analgesic and antipyretic", topic: "Paracetamol", page: 1, quote: "Paracetamol is an analgesic and antipyretic." },
+    { front: "Max daily dose for adults?", back: "6 g per day", topic: "Paracetamol", page: 1, quote: "The maximum dose is 6 g per day." },
+  ],
+  mcqs: [
+    {
+      stem: "Paracetamol is a...",
+      options: [
+        { text: "Antibiotic", explanation: "No." },
+        { text: "Analgesic", explanation: "Yes, the notes say so." },
+        { text: "Antacid", explanation: "No." },
+        { text: "Diuretic", explanation: "No." },
+      ],
+      answerIndex: 1, topic: "Paracetamol", page: 1, difficulty: "easy", quote: "Paracetamol is an analgesic and antipyretic.",
+    },
+  ],
+};
+
+// A small web server, because the app uses JavaScript modules (they do not load from file://).
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".ttf": "font/ttf", ".webmanifest": "application/manifest+json" };
+const server = http.createServer((req, res) => {
+  const file = path.join(ROOT, decodeURIComponent(req.url.split("?")[0]).replace(/\/$/, "/index.html"));
+  if (!file.startsWith(ROOT) || !fs.existsSync(file)) return res.writeHead(404).end();
+  res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" }).end(fs.readFileSync(file));
+});
 
 (async () => {
-  // Uses Playwright's own Chromium, or Microsoft Edge if that is not installed.
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const URL = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch().catch(() => chromium.launch({ channel: "msedge" }));
-  const page = await browser.newPage();
-  let calls = 0;
+  const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
   await page.route("**/generativelanguage.googleapis.com/**", (route) => {
-    const body = [FAKE_CARDS, FAKE_MCQS][calls++];
-    route.fulfill({ json: { candidates: [{ content: { parts: [{ text: JSON.stringify(body) }] } }] } });
+    const kind = Object.keys(route.request().postDataJSON().generationConfig.responseSchema.properties)[0];
+    route.fulfill({ json: { candidates: [{ content: { parts: [{ text: JSON.stringify({ [kind]: FAKE[kind] || [] }) }] } }] } });
   });
-  await page.goto("file://" + path.join(__dirname, "..", "index.html"));
-  // Reading a file takes a moment, so wait (up to 3 s) for the message to appear.
-  const expectStatus = (text) => page.waitForFunction((t) => document.getElementById("notesStatus").textContent.includes(t), text, { timeout: 3000 });
   const results = [];
   const test = async (name, fn) => {
-    try { await fn(); results.push("PASS  " + name); } catch (e) { results.push("FAIL  " + name + "\n      " + e.message); }
+    try { await fn(); results.push("PASS  " + name); }
+    catch (e) { results.push("FAIL  " + name + "\n      " + e.message.split("\n")[0]); await page.screenshot({ path: path.join(__dirname, "fail.png") }); }
   };
+  const lastToast = async () => { await page.waitForSelector(".toast"); const t = await page.locator(".toast").last().textContent(); await page.evaluate(() => document.querySelectorAll(".toast").forEach((x) => x.remove())); return t; };
 
-  await test("Warning says 'for study only, ask a pharmacist' and 'ask a professional'", async () => {
-    const text = await page.textContent(".warning");
-    assert.match(text, /For study only, ask a pharmacist/);
-    assert.match(text, /ask a professional/);
+  await page.goto(URL);
+
+  await test("Welcome screen opens the app, then asks for the AI key", async () => {
+    await page.click(".intro-go");
+    await page.waitForSelector(".setup-sheet", { timeout: 8000 });
   });
-
-  await test("Welcome screen opens the app, and asks for the key first", async () => {
-    await page.click("#begin");
-    assert.strictEqual(await page.isVisible("#key"), true);
-    await page.click('[data-view="notes"]');
+  await test("A wrong key is refused with a message", async () => {
+    await page.click(".setup-sheet summary");
+    await page.fill("#setupIn", "hello");
+    await page.click("#setupGo");
+    assert.match(await page.textContent("#setupMsg"), /doesn't look like/);
   });
-
-  await test("Empty file shows a message", async () => {
-    await page.setInputFiles("#file", { name: "empty.txt", mimeType: "text/plain", buffer: Buffer.from("") });
-    await expectStatus("empty");
+  await test("The key is saved on this device only", async () => {
+    await page.fill("#setupIn", FAKE_KEY);
+    await page.click("#setupGo");
+    await page.waitForSelector(".setup-sheet", { state: "detached" });
+    assert.match(await page.evaluate(() => localStorage.getItem("pharmacard.settings")), /AIza/);
+  });
+  await test("Warning 'For study only, ask a pharmacist' is on every screen", async () => {
+    for (const view of ["today", "library", "qbank", "cards", "settings"]) {
+      await page.goto(URL + "#/" + view);
+      await page.waitForFunction((v) => location.hash === "#/" + v && document.querySelector(".study-only"), view);
+      assert.match(await page.textContent(".study-only"), /For study only, ask a pharmacist/);
+    }
+  });
+  await test("Make a subject", async () => {
+    await page.goto(URL + "#/library");
+    await page.click('[data-preset="Pharmacology"]');
+    await page.click("#addPresets");
+    await page.click(".subject-card");
+    await page.waitForSelector("#file", { state: "attached" });
   });
   await test("Wrong file type (.docx) shows a message", async () => {
     await page.setInputFiles("#file", { name: "notes.docx", mimeType: "application/octet-stream", buffer: Buffer.from("xx") });
-    await expectStatus("not supported");
+    assert.match(await lastToast(), /not supported/);
   });
-  await test("Very short notes show a message", async () => {
-    await page.setInputFiles("#file", { name: "short.txt", mimeType: "text/plain", buffer: Buffer.from("Aspirin.") });
-    await expectStatus("too short");
+  await test("Empty file shows a message", async () => {
+    await page.setInputFiles("#file", { name: "empty.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(0) });
+    assert.match(await lastToast(), /empty/);
   });
-  await test("Very large notes (100,000 characters) are cut with a message", async () => {
-    await page.setInputFiles("#file", { name: "big.txt", mimeType: "text/plain", buffer: Buffer.from("a".repeat(100000)) });
-    await expectStatus("only the first 30000");
+  await test("Broken PDF shows a message", async () => {
+    await page.setInputFiles("#file", { name: "broken.pdf", mimeType: "application/pdf", buffer: Buffer.from("not really a pdf") });
+    assert.match(await lastToast(), /Couldn't read/);
   });
-  await test("A .pdf file loads (needs internet for pdf.js)", async () => {
-    const maker = await browser.newPage();
-    await maker.setContent("<pre>" + NOTES + "</pre>");
-    const pdf = await maker.pdf();
-    await page.setInputFiles("#file", { name: "notes.pdf", mimeType: "application/pdf", buffer: pdf });
-    await page.waitForFunction(() => document.getElementById("notesStatus").textContent.startsWith("Notes ready"));
-    assert.match(await page.inputValue("#notes"), /maximum dose for adults/);
+  await test("A PDF of study notes loads (needs internet for pdf.js)", async () => {
+    await page.setInputFiles("#file", PDF);
+    await page.waitForSelector(".doc-row[href^='#/doc/']", { timeout: 15000 });
   });
-  await test("Generate without a key asks for the key", async () => {
-    await page.setInputFiles("#file", { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from(NOTES) });
-    await page.click("#generate");
-    assert.match(await page.textContent("#genStatus"), /key first/);
+  await test("Generate makes MCQs and flashcards", async () => {
+    await page.click(".doc-row[href^='#/doc/']");
+    await page.waitForSelector("#gen:not([disabled])", { timeout: 15000 });
+    await page.click("#gen");
+    await page.waitForSelector("text=/Done/", { timeout: 15000 });
   });
-  await test("A .txt file loads and flashcards are made", async () => {
-    await page.click('[data-view="key"]');
-    await page.fill("#key", "test-key-not-real");
-    await page.click("#saveKey"); // goes back to the notes page
-    await page.click("#generate");
-    await page.waitForSelector(".card"); // the app moves to the flashcards page
-    assert.strictEqual(await page.locator(".card").count(), 2);
+  await test("Flashcard backs show the check: one passes, the invented 6 g dose is flagged", async () => {
+    await page.goto(URL + "#/review");
+    const texts = [];
+    for (let i = 0; i < 2; i++) {
+      await page.waitForSelector(".fc-face.back .acc", { state: "attached" });
+      texts.push(await page.locator(".fc-face.back").first().textContent());
+      await page.keyboard.press("Space"); // flip
+      await page.waitForTimeout(300);
+      await page.keyboard.press("3"); // "Good", next card
+      await page.waitForTimeout(500);
+    }
+    const t = texts.join(" | ");
+    assert.match(t, /Found in your notes/);
+    assert.match(t, /"6g" is not in your notes/);
+    assert.match(t, /quoted is not in your notes/);
   });
-  await test("Accuracy check passes a card that matches the notes", async () => {
-    assert.match(await page.locator(".card").nth(0).textContent(), /Found in your notes/);
+  await test("MCQ: answer it and see the check", async () => {
+    await page.goto(URL + "#/qbank");
+    await page.click("#start");
+    await page.click(".option:has-text('Analgesic')");
+    await page.waitForSelector(".acc.ok", { timeout: 4000 });
+    assert.match(await page.textContent(".acc.ok"), /Found in your notes/);
   });
-  await test("Tapping a card flips it", async () => {
-    await page.locator(".card").nth(0).click();
-    assert.match(await page.locator(".card").nth(0).getAttribute("class"), /open/);
-  });
-  await test("Accuracy check flags an invented dose (6 g) and an invented quote", async () => {
-    const text = await page.locator(".card").nth(1).textContent();
-    assert.match(text, /"6g" is not in your notes/);
-    assert.match(text, /not in your notes/);
-  });
-  await test("MCQ score is shown", async () => {
-    await page.click('[data-view="quiz"]');
-    await page.check('input[name="q0"][value="1"]');
-    await page.click("#submitQuiz");
-    assert.strictEqual(await page.textContent("#score"), "Your score: 1 / 1");
-  });
-
-  await test("Opening the app a second time skips the welcome screen and still works", async () => {
+  await test("Opening the app a second time still works", async () => {
+    await page.goto(URL + "#/library");
     await page.reload();
-    await page.click('[data-view="quiz"]');
-    assert.strictEqual(await page.isVisible("#view-quiz"), true);
+    await page.waitForSelector(".subject-card");
   });
 
-  await page.screenshot({ path: path.join(__dirname, "screenshot.png"), fullPage: true });
+  await page.screenshot({ path: path.join(__dirname, "screenshot.png") });
   await browser.close();
+  server.close();
   console.log(results.join("\n"));
   if (results.some((r) => r.startsWith("FAIL"))) process.exit(1);
 })();

@@ -1,0 +1,16 @@
+{
+  "name": "PharmaCard AI",
+  "short_name": "PharmaCard",
+  "description": "Pharmacy notes into MCQs and flashcards, checked against your notes. For study only, ask a pharmacist.",
+  "start_url": "./index.html#/today",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#021024",
+  "theme_color": "#021024",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

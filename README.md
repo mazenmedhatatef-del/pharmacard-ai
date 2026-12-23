@@ -1,55 +1,67 @@
 # PharmaCard AI: user guide
 
-PharmaCard AI turns a Pharmacy student's study notes into flashcards and MCQs with Google Gemini, then checks every
+PharmaCard AI turns a Pharmacy student's study notes into MCQs and flashcards with Google Gemini, then checks every
 answer against the notes. **For study only, ask a pharmacist. The AI can be wrong. For any real medical decision, ask a professional.**
 
 App link: https://mazenmedhatatef-del.github.io/pharmacard-ai/
 
+It is built on the code of our earlier study app, BigNotes (same screens, themes and flashcard scheduling).
+For this project we kept only the 3 features below and added the accuracy check.
+
 ## What it does (3 features)
 
-1. **Upload study notes**: a `.txt` or `.pdf` file, or paste the text.
-2. **AI makes flashcards and MCQs**: 10 flashcards and 5 MCQs. Answer the MCQs and press *Check my answers* to get a score.
-3. **Accuracy check against the notes**: under every card and question the app shows either
+1. **Upload study notes**: add a subject, then add your notes as a PDF with typed text.
+2. **AI makes MCQs and flashcards**: open the notes and press **Generate** (Standard = 5 MCQs + 5 flashcards per page).
+   Practise the MCQs in **MCQs** (you see your % correct and a score at the end) and the cards in **Flashcards**.
+3. **Accuracy check against the notes**: on every MCQ answer and every flashcard back the app shows either
    - ✔ *Found in your notes* with the sentence from the notes that proves the answer, or
    - ⚠ a warning: the AI's sentence is not in the notes, or an amount (like "6 g") is not in the notes and may be an invented dose.
 
-The check is plain text matching in `check.js`, not AI, so it does not depend on the AI being honest.
+The check is plain text matching in `js/check.js`, not AI, so it does not depend on the AI being honest.
+The warning "For study only, ask a pharmacist" is at the top of every screen.
 
 ## How to use it
 
 1. Get a free Gemini key at https://aistudio.google.com/apikey (sign in with Google, press *Create API key*).
-2. Open the app and press **Let's begin**. Paste the key on the **Gemini key** page and press **Save key**. It is stored only in your browser.
-3. On **1. My notes**, choose your notes file or paste the text.
-4. Press **Make flashcards and MCQs** and wait up to a minute. The app opens **2. Flashcards** when it is done.
-5. Tap a flashcard to flip it: the back shows the answer and its accuracy check.
-6. Open **3. MCQ quiz**, answer, press **Check my answers**, and read your score and the check under each question.
+2. Open the app and press **Let's begin**. Paste the key in **One last step** and press **Save**
+   (or later in **Settings**). It is stored only in this browser.
+3. Go to **My notes**, pick a subject (for example Pharmacology), and add your notes PDF.
+4. Open the notes, press **Generate**, and wait about half a minute.
+5. **Flashcards**: press *Review*, tap the card to flip it. The back shows the answer and its check.
+6. **MCQs**: press *Start*, answer, and read the explanation and the check under each question.
 7. Any ⚠ warning: look it up in your notes or textbook, or ask a professional.
 
 ## Messages you may see
 
 | Message | What to do |
 |---|---|
-| The file or text is empty | The file has no text. A scanned PDF (photos of pages) has no text either: copy the text or use a .txt file. |
-| This file type is not supported | Use a .txt or .pdf file. |
-| Notes are too short | Add at least a few sentences. |
-| Only the first 30000 characters will be used | Split long notes into parts. |
-| Your Gemini key was refused | Paste the key again from AI Studio. |
-| The AI is busy or out of free requests | Free keys have a daily limit. Try later. |
+| This file type is not supported | Save your notes as PDF. |
+| The file is empty | Choose the right file. |
+| No text found (too short or a scanned picture) | Use notes with typed text (at least a few sentences). |
+| Couldn't read the file | The PDF is broken. Export it again. |
+| That doesn't look like the setup link | Copy the whole key from AI Studio and paste again. |
+| That API key isn't valid | Paste the key again in Settings. |
+| Gemini is busy right now / Free-tier pause | Free keys have limits. The app waits by itself; or try later. |
+| Network error | Check the internet connection. |
 
 ## Running it on a laptop (for the defence)
 
 Needs internet (Gemini and the PDF reader come from the web). Either:
-- open the app link above in Chrome or Edge, or
-- copy this folder to the laptop and double-click `index.html`.
+- open the app link above in Chrome or Edge (easiest), or
+- copy this folder to the laptop, open a terminal in it and run `python -m http.server 8000`,
+  then open http://localhost:8000 . (Double-clicking `index.html` does not work: the browser blocks the app's modules from files.)
 
-The key is saved per browser, so paste it once on the laptop before the defence.
+The key and your notes are saved per browser, so paste the key and add the notes once on the laptop before the defence.
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `index.html` | The page: the warning, the 3 steps, where cards and MCQs appear |
-| `style.css` | Colours and layout |
-| `app.js` | Feature 1 (reading the file), feature 2 (asking Gemini, showing cards, MCQ score) |
-| `check.js` | Feature 3 (the accuracy check) |
-| `check.test.js`, `tests/` | Automatic tests: `node check.test.js` and `node tests/ui.test.js` (needs Playwright) |
+| `index.html`, `css/app.css` | The page and its look (from BigNotes) |
+| `js/app.js` | The menu and moving between screens; puts the warning on every screen |
+| `js/views/library.js` | Feature 1: subjects and uploading notes, with the error messages |
+| `js/views/doc.js`, `js/ai.js` | Feature 2: reading the notes and asking Gemini for MCQs and flashcards |
+| `js/views/qbank.js`, `js/views/cards.js` | Feature 2: the MCQ quiz with score, and the flashcards |
+| `js/check.js` | Feature 3: the accuracy check |
+| `js/db.js`, `js/fsrs.js`, `js/pdf.js`, `js/ui.js`, `js/intro.js`, `js/setup.js` | Saving on the device, card scheduling, reading PDFs, shared look, welcome screen, key setup |
+| `tests/` | Automatic tests: `node tests/check.test.mjs` and `node tests/ui.test.js` (needs Playwright) |

@@ -1,6 +1,6 @@
-// Run with: node check.test.js
-const assert = require("assert");
-const { checkItem } = require("./check.js");
+// Run with: node tests/check.test.mjs
+import assert from "assert";
+import { checkItem } from "../js/check.js";
 
 const notes = "Paracetamol is an analgesic and antipyretic.\nThe usual adult dose is 500 mg to 1 g every 4 to 6 hours.";
 

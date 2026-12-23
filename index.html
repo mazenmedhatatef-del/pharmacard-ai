@@ -1,95 +1,53 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PharmaCard AI</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <!-- Welcome screen: shown until the student presses "Let's begin" -->
-  <div class="intro" id="intro">
-    <div class="orb o1"></div><div class="orb o2"></div>
-    <div class="intro-content">
-      <svg class="pulse" viewBox="0 0 600 80" aria-hidden="true"><path d="M0 50 H230 L250 30 L270 50 H300 L320 5 L340 75 L360 50 H600"/></svg>
-      <div class="logo"><span class="logo-mark">℞</span>pharmacard<span class="dot">.</span></div>
-      <h1>Your notes, <em>checked</em>.</h1>
-      <p>Upload your Pharmacy notes. AI makes flashcards and MCQs,<br>then every answer is checked against your notes.</p>
-      <div class="chips"><span>Notes → Cards</span><span>MCQs + score</span><span>Accuracy check</span></div>
-      <button class="btn primary big" id="begin">Let's begin →</button>
-      <small>For study only, ask a pharmacist.</small>
+<!doctype html>
+<html lang="en" data-theme="ocean">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>PharmaCard AI</title>
+    <meta name="description" content="Pharmacy notes into MCQs and flashcards, checked against your notes. For study only, ask a pharmacist." />
+    <meta name="theme-color" content="#021024" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="PharmaCard" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    />
+    <link rel="stylesheet" href="css/app.css" />
+    <script>
+      // Use the saved theme before the page draws, so it doesn't flash in the wrong colours
+      try {
+        const s = JSON.parse(localStorage.getItem("pharmacard.settings") || "{}");
+        const pref = s.theme || "ocean";
+        document.documentElement.dataset.theme = pref === "auto" ? (matchMedia("(prefers-color-scheme: light)").matches ? "ocean-light" : "scrubs") : pref;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div class="app" id="app">
+      <nav class="sidebar" aria-label="Main">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          </div>
+          <div>
+            <div class="brand-name">PharmaCard AI</div>
+            <div class="brand-sub">Pharmacy study aid</div>
+          </div>
+        </div>
+        <div id="nav"></div>
+      </nav>
+      <main class="main" id="main" tabindex="-1"></main>
+      <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
     </div>
-  </div>
-
-  <div class="app">
-    <!-- Menu: one item per feature -->
-    <nav class="sidebar">
-      <div class="brand"><span class="logo-mark">℞</span><div><b>PharmaCard AI</b><small>Pharmacy study aid</small></div></div>
-      <button class="nav-item active" data-view="notes">📄 <span>1. My notes</span></button>
-      <button class="nav-item" data-view="cards">🗂️ <span>2. Flashcards</span></button>
-      <button class="nav-item" data-view="quiz">✅ <span>3. MCQ quiz</span></button>
-      <button class="nav-item" data-view="key">🔑 <span>Gemini key</span></button>
-    </nav>
-
-    <main>
-      <p class="warning" role="note">
-        <strong>For study only, ask a pharmacist.</strong> The AI can be wrong. Check every drug fact, dose and side effect
-        against your notes and textbook, and for any real medical decision <strong>ask a professional</strong>.
-        Do not upload real patient data.
-      </p>
-
-      <!-- Feature 1: upload study notes -->
-      <section class="view" id="view-notes">
-        <h2>Upload your study notes</h2>
-        <p class="sub">A .txt or .pdf file, or paste the text.</p>
-        <div class="panel">
-          <label class="drop">
-            <input id="file" type="file" accept=".txt,.md,.pdf">
-            <span>📎 Choose a .pdf or .txt file</span>
-          </label>
-          <textarea id="notes" rows="9" placeholder="…or paste your notes here"></textarea>
-          <p id="notesStatus" role="status"></p>
-          <button class="btn primary" id="generate">✨ Make flashcards and MCQs</button>
-          <p id="genStatus" role="status"></p>
-        </div>
-      </section>
-
-      <!-- Feature 2a + 3: flashcards with their accuracy check -->
-      <section class="view" id="view-cards" hidden>
-        <h2>Flashcards</h2>
-        <p class="sub">Tap a card to flip it. The back shows the answer and the accuracy check.</p>
-        <div id="cards" class="cards"><p class="empty">No cards yet. Upload notes in step 1.</p></div>
-      </section>
-
-      <!-- Feature 2b + 3: MCQs with a score and the accuracy check -->
-      <section class="view" id="view-quiz" hidden>
-        <h2>MCQ quiz</h2>
-        <p class="sub">Pick one answer for each question, then check your score.</p>
-        <p id="score" class="score" role="status"></p>
-        <form id="quiz"><p class="empty">No questions yet. Upload notes in step 1.</p></form>
-        <button class="btn primary" id="submitQuiz" hidden>Check my answers</button>
-      </section>
-
-      <!-- The key is saved in this browser only -->
-      <section class="view" id="view-key" hidden>
-        <h2>Your Gemini key</h2>
-        <div class="panel">
-          <p>Get a free key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.
-            It is saved only in this browser, never in the app's files.</p>
-          <input id="key" type="password" placeholder="Paste your key here" autocomplete="off">
-          <button class="btn primary" id="saveKey">Save key</button>
-          <span id="keyStatus"></span>
-        </div>
-      </section>
-
-      <footer>CS100x course project, MSA University · For study only, ask a pharmacist · Not medical advice</footer>
-    </main>
-  </div>
-
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="check.js"></script>
-  <script src="app.js"></script>
-</body>
+    <script type="module" src="js/app.js"></script>
+  </body>
 </html>
