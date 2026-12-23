@@ -1,0 +1,19 @@
+body { font-family: system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 16px; color: #1d2733; background: #f6f8fa; line-height: 1.5; }
+header h1 { margin-bottom: 0; color: #0b5d4b; }
+section { background: #fff; border: 1px solid #dde3e8; border-radius: 10px; padding: 16px; margin: 16px 0; }
+h2 { margin-top: 0; font-size: 1.2rem; }
+textarea, input[type=password] { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; margin: 8px 0; }
+button { font: inherit; padding: 8px 14px; border: 0; border-radius: 6px; background: #0b5d4b; color: #fff; cursor: pointer; }
+button:disabled { background: #8aa; cursor: wait; }
+.warning { background: #fff4e0; border-left: 4px solid #e08a00; padding: 12px; border-radius: 6px; }
+.error { color: #b00020; }
+.card { border: 1px solid #cfd8dc; border-radius: 8px; padding: 12px; margin: 8px 0; cursor: pointer; }
+.card .answer { display: none; }
+.card.open .answer { display: block; }
+.ok { color: #0b6b2b; font-size: 0.9rem; }
+.bad { color: #b00020; font-size: 0.9rem; }
+.question { margin: 12px 0; }
+.question label { display: block; }
+.right { background: #e3f6e8; }
+.wrong { background: #fde7ea; }
+footer { font-size: 0.85rem; color: #667; text-align: center; margin: 24px 0; }

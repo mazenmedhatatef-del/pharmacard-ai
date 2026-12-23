@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PharmaCard AI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>PharmaCard AI</h1>
+    <p>Turn your Pharmacy study notes into flashcards and MCQs, then check them against your notes.</p>
+  </header>
+
+  <p class="warning" role="note">
+    <strong>Study aid only.</strong> The AI can be wrong. Every drug fact, dose and side effect must be checked
+    against your notes and textbook. For any real medical decision, <strong>ask a professional</strong>
+    (a pharmacist, doctor or your lecturer). Do not upload real patient data.
+  </p>
+
+  <main>
+    <section>
+      <h2>0. Your Gemini key</h2>
+      <p>Get a free key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.
+        It is saved only in this browser, never in the app's files.</p>
+      <input id="key" type="password" placeholder="Paste your key here" autocomplete="off">
+      <button id="saveKey">Save key</button>
+      <span id="keyStatus"></span>
+    </section>
+
+    <section>
+      <h2>1. Upload your study notes</h2>
+      <p>A .txt or .pdf file, or paste the text below.</p>
+      <input id="file" type="file" accept=".txt,.md,.pdf">
+      <textarea id="notes" rows="8" placeholder="Or paste your notes here"></textarea>
+      <p id="notesStatus" role="status"></p>
+    </section>
+
+    <section>
+      <h2>2. Make flashcards and MCQs</h2>
+      <button id="generate">Make flashcards and MCQs</button>
+      <p id="genStatus" role="status"></p>
+
+      <h3>Flashcards <small>(click a card to see the answer)</small></h3>
+      <div id="cards"></div>
+
+      <h3>MCQs</h3>
+      <form id="quiz"></form>
+      <button id="submitQuiz" hidden>Check my answers</button>
+      <p id="score" role="status"></p>
+    </section>
+  </main>
+
+  <footer>CS100x course project, MSA University. Study aid only: ask a professional.</footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="check.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
