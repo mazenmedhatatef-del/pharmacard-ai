@@ -6,7 +6,7 @@ import { PROFILE, isPhysio, isSchool, isDental, isBusiness } from "./profile.js"
 import { pageText, pageImage } from "./pdf.js";
 import { toBox } from "./figure.js";
 import { cleanEssay, toHits } from "./essay.js";
-import { checkItem } from "./check.js";
+import { checkItem, checkQuestion } from "./check.js";
 
 const API = "https://generativelanguage.googleapis.com/v1beta";
 
@@ -584,7 +584,7 @@ async function generateOne(chunk, want, { focus = "", docName = "", signal, onWa
   // Feature 3: check every answer against the text of these pages (js/check.js) and keep the result with the item.
   const pagesText = chunk.parts.map((p) => p.text || "").join("\n");
   const mcqs = (json.mcqs || []).map(cleanMcq).filter(Boolean);
-  mcqs.forEach((q) => (q.check = checkItem(pagesText, q.quote, q.options[q.answerIndex].text)));
+  mcqs.forEach((q) => (q.check = [...checkItem(pagesText, q.quote, q.options[q.answerIndex].text), ...checkQuestion(pagesText, q.stem)]));
   const flashcards = (json.flashcards || []).filter((c) => c.front && c.back);
   flashcards.forEach((c) => (c.check = checkItem(pagesText, c.quote, c.back)));
   return {

@@ -33,4 +33,15 @@ function checkItem(notes, quote, answer) {
   return problems;
 }
 
-export { checkItem, clean, amountsIn };
+// The question (MCQ stem) can invent a dose too, e.g. "a patient took 20 grams".
+// Only amounts with a dose unit count here: ages and times ("55-year-old", "2 days") are normal in a question.
+// Wrong options are not checked: they may hold amounts that are not in the notes on purpose.
+const DOSE = /^\d+(\.\d+)?(mg|mcg|µg|g|grams?|kg|ml|l|iu|units?|mmol|%)$/;
+function checkQuestion(notes, question) {
+  const notesAmounts = amountsIn(notes);
+  return amountsIn(question)
+    .filter((amount) => DOSE.test(amount) && !notesAmounts.includes(amount))
+    .map((amount) => 'The question says "' + amount + '", which is not in your notes. It may be an invented dose.');
+}
+
+export { checkItem, checkQuestion, clean, amountsIn };
