@@ -18,11 +18,11 @@ The check is plain text matching in `check.js`, not AI, so it does not depend on
 ## How to use it
 
 1. Get a free Gemini key at https://aistudio.google.com/apikey (sign in with Google, press *Create API key*).
-2. Open the app, paste the key in step 0 and press **Save key**. It is stored only in your browser.
-3. In step 1, choose your notes file or paste the text.
-4. Press **Make flashcards and MCQs** and wait up to a minute.
-5. Click a flashcard to see its answer and its accuracy check.
-6. Answer the MCQs, press **Check my answers**, and read your score and the check under each question.
+2. Open the app and press **Let's begin**. Paste the key on the **Gemini key** page and press **Save key**. It is stored only in your browser.
+3. On **1. My notes**, choose your notes file or paste the text.
+4. Press **Make flashcards and MCQs** and wait up to a minute. The app opens **2. Flashcards** when it is done.
+5. Tap a flashcard to flip it: the back shows the answer and its accuracy check.
+6. Open **3. MCQ quiz**, answer, press **Check my answers**, and read your score and the check under each question.
 7. Any ⚠ warning: look it up in your notes or textbook, or ask a professional.
 
 ## Messages you may see
