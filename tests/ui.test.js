@@ -31,7 +31,11 @@ const FAKE_MCQS = [
     try { await fn(); results.push("PASS  " + name); } catch (e) { results.push("FAIL  " + name + "\n      " + e.message); }
   };
 
-  await test("Disclaimer says 'ask a professional'", async () => assert.match(await page.textContent(".warning"), /ask a professional/));
+  await test("Warning says 'for study only, ask a pharmacist' and 'ask a professional'", async () => {
+    const text = await page.textContent(".warning");
+    assert.match(text, /For study only, ask a pharmacist/);
+    assert.match(text, /ask a professional/);
+  });
 
   await test("Empty file shows a message", async () => {
     await page.setInputFiles("#file", { name: "empty.txt", mimeType: "text/plain", buffer: Buffer.from("") });

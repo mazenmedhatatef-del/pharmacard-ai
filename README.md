@@ -1,7 +1,7 @@
 # PharmaCard AI: user guide
 
 PharmaCard AI turns a Pharmacy student's study notes into flashcards and MCQs with Google Gemini, then checks every
-answer against the notes. **It is a study aid only. The AI can be wrong. For any real medical decision, ask a professional.**
+answer against the notes. **For study only, ask a pharmacist. The AI can be wrong. For any real medical decision, ask a professional.**
 
 App link: https://mazenmedhatatef-del.github.io/pharmacard-ai/
 
@@ -52,4 +52,4 @@ The key is saved per browser, so paste it once on the laptop before the defence.
 | `style.css` | Colours and layout |
 | `app.js` | Feature 1 (reading the file), feature 2 (asking Gemini, showing cards, MCQ score) |
 | `check.js` | Feature 3 (the accuracy check) |
-| `check.test.js`, `tests/` | Automatic tests (see HANDIN.md) |
+| `check.test.js`, `tests/` | Automatic tests: `node check.test.js` and `node tests/ui.test.js` (needs Playwright) |
