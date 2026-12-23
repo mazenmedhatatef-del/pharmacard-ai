@@ -154,7 +154,8 @@ const PHARMA_SYSTEM =
 Quote (REQUIRED for every MCQ and flashcard):
 - "quote": ONE sentence copied WORD FOR WORD from the pages that proves the correct answer. Do not change, shorten or join sentences.
 - Never write a dose, number or side effect that is not written in the pages.
-- The correct option must answer the WHOLE question: if the question names two conditions or asks two things, the correct option covers both.`;
+- The correct option must answer the WHOLE question: if the question names two conditions or asks two things, the correct option covers both.
+- When the pages explain how a drug works, include some questions and cards on its mechanism of action (students told us mechanisms are the hardest part).`;
 const SYSTEM = PHARMA_SYSTEM;
 
 const optionSchema = {
